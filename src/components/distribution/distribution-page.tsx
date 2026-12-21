@@ -107,33 +107,49 @@ const SettingsDialog = ({
     setForm((f) => ({ ...f, [key]: e.target.value }));
   if (!channel) return null;
 
-  const hashtagText = v("hashtags", (channel.posting?.hashtags ?? []).join(" "));
-  const badTags = tags(hashtagText).filter((t) => !/^[A-Za-z0-9]{1,30}$/.test(t));
-  const num = (key: string, fallback: number) => Number(v(key, fallback));
-  const maxPrice = v("maxPrice", channel.rules.maxPrice);
+  const originalTags = channel.posting?.hashtags ?? [];
+  const hashtagText = v("hashtags", originalTags.join(" "));
+  const hashtags = tags(hashtagText);
+  const tagError = hashtags.length > 10
+    ? "Use at most 10 hashtags."
+    : hashtags.some((tag) => !/^[A-Za-z0-9]{1,30}$/.test(tag))
+      ? "Use 1 to 30 letters or digits per hashtag."
+      : null;
 
-  const patch: ChannelPatch = {
-    rules: {
-      minImages: num("minImages", channel.rules.minImages),
-      minPrice: num("minPrice", channel.rules.minPrice),
-      maxPrice: maxPrice === "" ? null : Number(maxPrice),
-      minDescriptionLength: num("minDescriptionLength", channel.rules.minDescriptionLength),
-    },
-    ...(posting && {
-      posting: {
-        postsPerSlot: num("postsPerSlot", channel.posting?.postsPerSlot ?? 1),
-        vendorCooldownDays: num("vendorCooldownDays", channel.posting?.vendorCooldownDays ?? 3),
-        maxHashtags: num("maxHashtags", channel.posting?.maxHashtags ?? 5),
-        hashtags: tags(hashtagText),
-      },
-    }),
-  };
-  const field = (key: string, text: string, fallback: unknown) => (
-    <div className="space-y-1">
-      <Label htmlFor={`ch-${key}`}>{text}</Label>
-      <Input id={`ch-${key}`} inputMode="numeric" value={v(key, fallback)} onChange={set(key)} />
-    </div>
-  );
+  const fields = [
+    ["minImages", "Min. photos", channel.rules.minImages, 100],
+    ["minDescriptionLength", "Min. description length", channel.rules.minDescriptionLength, 5000],
+    ["minPrice", "Min. price (₦)", channel.rules.minPrice, 1e12],
+    ["maxPrice", "Max. price (₦, blank = none)", channel.rules.maxPrice, 1e12],
+    ...(posting ? [
+      ["postsPerSlot", "Posts per time slot", channel.posting?.postsPerSlot ?? 1, 10],
+      ["vendorCooldownDays", "Days between a vendor’s posts", channel.posting?.vendorCooldownDays ?? 3, 90],
+      ["maxHashtags", "Max. hashtags", channel.posting?.maxHashtags ?? 5, 10],
+    ] as const : []),
+  ] as const;
+  const patch: ChannelPatch = {};
+  const inputs = fields.map(([key, text, original, max]) => {
+    const raw = v(key, original);
+    const blank = !raw.trim();
+    const value = blank ? null : Number(raw);
+    const error = blank
+      ? key === "maxPrice" ? null : "This field is required."
+      : !/^\d+$/.test(raw.trim()) || Number(raw) > max
+        ? `Enter a whole number from 0 to ${max.toLocaleString("en-NG")}.`
+        : null;
+    if (!error && value !== original) {
+      if (key === "postsPerSlot" || key === "vendorCooldownDays" || key === "maxHashtags") {
+        patch.posting = { ...patch.posting, [key]: value };
+      } else {
+        patch.rules = { ...patch.rules, [key]: value };
+      }
+    }
+    return { key, text, raw, error };
+  });
+  if (posting && hashtags.join(" ") !== originalTags.join(" ")) {
+    patch.posting = { ...patch.posting, hashtags };
+  }
+  const invalid = inputs.some(({ error }) => !!error) || !!tagError;
 
   return (
     <Dialog open onOpenChange={(o) => !o && (setForm({}), onClose())}>
@@ -145,25 +161,25 @@ const SettingsDialog = ({
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          {field("minImages", "Min. photos", channel.rules.minImages)}
-          {field("minDescriptionLength", "Min. description length", channel.rules.minDescriptionLength)}
-          {field("minPrice", "Min. price (₦)", channel.rules.minPrice)}
-          {field("maxPrice", "Max. price (₦, blank = none)", channel.rules.maxPrice)}
-          {posting && (
-            <>
-              {field("postsPerSlot", "Posts per time slot", channel.posting?.postsPerSlot)}
-              {field("vendorCooldownDays", "Days between a vendor's posts", channel.posting?.vendorCooldownDays)}
-              {field("maxHashtags", "Max. hashtags", channel.posting?.maxHashtags)}
-            </>
-          )}
+          {inputs.map(({ key, text, raw, error }) => (
+            <div className="space-y-1" key={key}>
+              <Label htmlFor={`ch-${key}`}>{text}</Label>
+              <Input id={`ch-${key}`} inputMode="numeric" value={raw}
+                onChange={set(key)} aria-invalid={!!error}
+                aria-describedby={error ? `ch-${key}-error` : undefined} />
+              {error && (
+                <p id={`ch-${key}-error`} className="text-xs text-red-600">{error}</p>
+              )}
+            </div>
+          ))}
         </div>
         {posting && (
           <div className="space-y-1">
             <Label htmlFor="ch-hashtags">Hashtags on every post (no #)</Label>
             <Input id="ch-hashtags" value={hashtagText} onChange={set("hashtags")} />
-            {badTags.length > 0 && (
+            {tagError && (
               <p className="text-xs text-red-600">
-                Letters and digits only: {badTags.join(", ")}
+                {tagError}
               </p>
             )}
           </div>
@@ -173,7 +189,7 @@ const SettingsDialog = ({
             Cancel
           </Button>
           <Button
-            disabled={update.isPending || badTags.length > 0}
+            disabled={update.isPending || invalid || !Object.keys(patch).length}
             onClick={() =>
               update.mutate(
                 { channel: channel.channel, patch },
