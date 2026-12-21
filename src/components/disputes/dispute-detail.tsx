@@ -244,6 +244,7 @@ const ResolveDialog = ({
 const DisputeDetail = ({ disputeId }: { disputeId: string }) => {
   const { data, isPending, isError } = useDispute(disputeId);
   const send = useSendDisputeMessage();
+  const finish = useResolveDispute();
   const [reply, setReply] = useState("");
   const [resolving, setResolving] = useState(false);
 
@@ -292,6 +293,25 @@ const DisputeDetail = ({ disputeId }: { disputeId: string }) => {
           <Button onClick={() => setResolving(true)}>Resolve dispute</Button>
         )}
       </div>
+
+      {isResolved && order?.escrowStatus === "disputed" && resolution && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 space-y-3">
+          <p role="alert" className="font-semibold">The money step didn’t finish</p>
+          <p className="text-sm">
+            The payment is still on hold. Retry the saved decision below without changing the outcome or note.
+          </p>
+          <Button
+            disabled={finish.isPending}
+            onClick={() => finish.mutate({
+              disputeId: dispute._id,
+              outcome: resolution.outcome,
+              note: resolution.note,
+            })}
+          >
+            {finish.isPending ? "Finishing…" : "Finish resolution"}
+          </Button>
+        </div>
+      )}
 
       {resolution && (
         <div className="rounded-2xl border border-green-200 bg-green-50 p-5 space-y-2">
