@@ -59,6 +59,9 @@ const Placement = ({ p }: { p: BoostPlacement }) => {
         )}
         <Row label="Starts" value={formatDateDashTime(p.startsAt)} />
         <Row label="Ends" value={formatDateDashTime(p.endsAt)} />
+        {p.stoppedAt && (
+          <Row label="Stopped" value={formatDateDashTime(p.stoppedAt)} />
+        )}
         {p.stats && (
           <>
             <Row label="Impressions" value={p.stats.impressions.toLocaleString()} />
@@ -138,6 +141,12 @@ const BoostDetail = ({ boostId }: { boostId: string }) => {
             />
             <Row label="Starts" value={formatDateDashTime(boost.startsAt)} />
             <Row label="Ends" value={formatDateDashTime(boost.endsAt)} />
+            {boost.endingAt && !boost.closedAt && (
+              <Row
+                label="Ending (settling Meta spend)"
+                value={formatDateDashTime(boost.endingAt)}
+              />
+            )}
             {boost.closedAt && (
               <Row label="Closed" value={formatDateDashTime(boost.closedAt)} />
             )}

@@ -17,6 +17,8 @@ export type PlacementStatus =
   | "scheduled"
   | "awaiting_funding"
   | "active"
+  /** Meta ads paused; waiting for Meta's late spend before settling. */
+  | "stopping"
   | "completed"
   | "cancelled";
 
@@ -40,6 +42,8 @@ export type BoostPlacement = {
   external?: { adSetId?: string; creativeId?: string; adId?: string };
   awaitingSince?: string;
   lastSyncedAt?: string;
+  /** When a vendor or the system stopped it early. */
+  stoppedAt?: string;
 };
 
 export type Boost = {
@@ -57,6 +61,8 @@ export type Boost = {
   startsAt: string;
   endsAt: string;
   closedAt?: string;
+  /** Ended early; set until Meta's late spend is settled and it closes. */
+  endingAt?: string;
   createdAt: string;
   /** Admin detail only. */
   vendor?: string;

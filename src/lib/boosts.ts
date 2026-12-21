@@ -21,6 +21,7 @@ export const PLACEMENT_STATUS_LABELS: Record<PlacementStatus, string> = {
   scheduled: "Scheduled",
   awaiting_funding: "Waiting for ad funding",
   active: "Running",
+  stopping: "Stopping (settling spend)",
   completed: "Completed",
   cancelled: "Ended early",
 };
@@ -29,6 +30,7 @@ export const PLACEMENT_STATUS_STYLES: Record<PlacementStatus, string> = {
   scheduled: "bg-indigo-100 text-indigo-800",
   awaiting_funding: "bg-amber-100 text-amber-800",
   active: "bg-blue-100 text-blue-800",
+  stopping: "bg-orange-100 text-orange-800",
   completed: "bg-green-100 text-green-800",
   cancelled: "bg-gray-100 text-gray-700",
 };
