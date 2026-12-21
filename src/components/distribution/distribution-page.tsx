@@ -334,9 +334,13 @@ const ChannelsTable = () => {
 const FailedJobs = ({ channels }: { channels: DistributionChannel[] }) => {
   const [channel, setChannel] = useState<DistributionChannel | "">("");
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useFailedJobs(channel, page);
+  const { data, isLoading, isError } = useFailedJobs(channel, page);
   const retry = useRetryJob();
   const list = data?.entity;
+  // Retrying the last job can shrink the page count before the next render.
+  if (list && !list.items.length && page > 1 && list.pages < page) {
+    setPage(Math.max(1, list.pages));
+  }
 
   return (
     <div className="rounded-2xl border p-5 space-y-3">
@@ -363,7 +367,9 @@ const FailedJobs = ({ channels }: { channels: DistributionChannel[] }) => {
       </div>
       {!channel ? null : isLoading ? (
         <p className="text-sm text-gray-500">Loading…</p>
-      ) : !list?.items.length ? (
+      ) : isError || !list ? (
+        <p role="alert">Could not load failed jobs.</p>
+      ) : !list.total ? (
         <p className="text-sm text-gray-500">No failed jobs.</p>
       ) : (
         <>
@@ -394,7 +400,7 @@ const FailedJobs = ({ channels }: { channels: DistributionChannel[] }) => {
               </li>
             ))}
           </ul>
-          {list.pages > 1 && (
+          {list.total > 0 && (
             <CustomPagination
               handleNextPage={() => list.hasNextPage && setPage((p) => p + 1)}
               handlePreviousPage={() =>
