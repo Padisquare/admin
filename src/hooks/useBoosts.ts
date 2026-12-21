@@ -53,8 +53,8 @@ export const useRecordAdFunding = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: recordAdFundingEntry,
-    onSuccess: (response) => {
-      queryClient.setQueryData(["ad-funding"], response);
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["ad-funding"] });
       toast.success("Recorded");
     },
     onError: (error: ApiError) =>

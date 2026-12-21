@@ -1,6 +1,8 @@
+import type { ApiResponse } from "@/types/order.type";
 import { requestHandler } from "@/utils/requestHandler";
 import {
   AdFundingEntryPayload,
+  AdFundingSummary,
   AdFundingResponse,
   AdminWalletResponse,
   BoostFilters,
@@ -33,7 +35,7 @@ export const recordAdFundingEntry = async (payload: AdFundingEntryPayload) =>
     "post",
     "/admin/ad-funding/meta/entries",
     payload,
-  )) as AdFundingResponse;
+  )) as ApiResponse<AdFundingSummary>;
 
 export const fetchAdminWallet = async (userId: string) =>
   (await requestHandler("get", `/admin/wallets/${userId}`)) as AdminWalletResponse;
