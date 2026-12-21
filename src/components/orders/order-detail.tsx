@@ -131,6 +131,22 @@ const OrderDetail = ({ orderId }: { orderId: string }) => {
           <h2 className="text-sm font-semibold pt-3">Escrow</h2>
           <dl className="space-y-2">
             <Row label="Platform keeps" value={formatNaira(order.platformFeeAmount)} />
+            {order.paymentProcessingFee !== undefined && (
+              <>
+                <Row
+                  label="Paystack fee (absorbed)"
+                  value={formatNaira(order.paymentProcessingFee)}
+                />
+                {order.platformFeeAmount !== undefined && (
+                  <Row
+                    label="Left after Paystack"
+                    value={formatNaira(
+                      order.platformFeeAmount - order.paymentProcessingFee,
+                    )}
+                  />
+                )}
+              </>
+            )}
             <Row label="Seller payout" value={formatNaira(order.vendorPayoutAmount)} />
             {order.refundedAmount !== undefined && (
               <Row label="Refunded" value={formatNaira(order.refundedAmount)} />

@@ -22,6 +22,7 @@ import {
   LayoutDashboard,
   LayoutPanelLeft,
   Package,
+  Scale,
   ShoppingBag,
   Settings,
   Users,
@@ -51,6 +52,11 @@ const items = [
     title: "Orders",
     url: "/orders",
     icon: ShoppingBag,
+  },
+  {
+    title: "Disputes",
+    url: "/disputes",
+    icon: Scale,
   },
   {
     title: "Product Requests",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { ComponentProps, useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
@@ -16,6 +16,8 @@ import {
 import {
   calculateBuyerProtectionFee,
   describeBuyerProtectionPricing,
+  describeMinimumFee,
+  estimateProcessingFee,
 } from "@/lib/buyer-protection";
 import { formatNaira } from "@/lib/orders";
 import { BuyerProtectionPricing } from "@/types/settings.type";
@@ -33,6 +35,42 @@ const inputClass = "bg-transparent outline-none w-full text-sm";
 const FieldError = ({ message }: { message?: string }) =>
   message ? <p className="text-xs text-red-500 mt-1">{message}</p> : null;
 
+const EMPTY_FORM: BuyerProtectionPricingFormInput = {
+  tiers: [{ upTo: null, rate: "" }],
+  maxFee: "",
+  processing: { rate: "", flatFee: "", maxFee: "" },
+  minMargin: "",
+  roundTo: "",
+};
+
+// A whole-naira input with its label, ₦ prefix and error. `ref` (from
+// react-hook-form's register) reaches the input as an ordinary prop.
+const NairaField = ({
+  id,
+  label,
+  error,
+  ...input
+}: ComponentProps<"input"> & { label: string; error?: string }) => (
+  <div>
+    <Label htmlFor={id} className="text-xs text-gray-500">
+      {label}
+    </Label>
+    <div className={`${fieldClass} mt-1`}>
+      <span className="text-gray-500 mr-2">₦</span>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        step={1}
+        className={inputClass}
+        {...input}
+      />
+    </div>
+    <FieldError message={error} />
+  </div>
+);
+
 const ScheduleSummary = ({ pricing }: { pricing: BuyerProtectionPricing }) => (
   <dl className="space-y-3">
     {describeBuyerProtectionPricing(pricing).map((tier) => (
@@ -41,6 +79,10 @@ const ScheduleSummary = ({ pricing }: { pricing: BuyerProtectionPricing }) => (
         <dd className="text-sm text-gray-700">{tier.fee}</dd>
       </div>
     ))}
+    <div>
+      <dt className="text-xs font-semibold text-green-900">Never less than</dt>
+      <dd className="text-sm text-gray-700">{describeMinimumFee(pricing)}</dd>
+    </div>
   </dl>
 );
 
@@ -62,13 +104,19 @@ export default function BuyerProtectionFeeSettings() {
     BuyerProtectionPricingFormData
   >({
     resolver: zodResolver(buyerProtectionPricingSchema),
-    defaultValues: { minFee: "", maxFee: "", tiers: [{ upTo: null, rate: "" }] },
+    defaultValues: EMPTY_FORM,
   });
   const { fields, insert, remove } = useFieldArray({ control, name: "tiers" });
 
   useEffect(() => {
     if (saved) {
-      reset({ minFee: saved.minFee, maxFee: saved.maxFee, tiers: saved.tiers });
+      reset({
+        tiers: saved.tiers,
+        maxFee: saved.maxFee,
+        processing: saved.processing,
+        minMargin: saved.minMargin,
+        roundTo: saved.roundTo,
+      });
     }
   }, [saved, reset]);
 
@@ -76,8 +124,15 @@ export default function BuyerProtectionFeeSettings() {
   const draft = buyerProtectionPricingSchema.safeParse(useWatch({ control }));
   const draftPricing = draft.success ? draft.data : null;
 
-  const [sampleAmount, setSampleAmount] = useState("250000");
-  const sample = Number(sampleAmount);
+  const [sampleAmount, setSampleAmount] = useState("5000");
+  const sample = Number(sampleAmount) > 0 ? Number(sampleAmount) : 0;
+  const sampleFee = draftPricing
+    ? calculateBuyerProtectionFee(sample, draftPricing)
+    : 0;
+  // Paystack charges on everything the buyer pays; delivery isn't known here.
+  const sampleProcessing = draftPricing
+    ? estimateProcessingFee(sample + sampleFee, draftPricing)
+    : 0;
 
   const onSubmit = async (values: BuyerProtectionPricingFormData) => {
     try {
@@ -93,9 +148,10 @@ export default function BuyerProtectionFeeSettings() {
         <h1 className="text-3xl font-semibold">Buyer Protection Fee</h1>
         <p className="text-gray-500 mt-2 max-w-2xl">
           The fee a buyer pays on top of an order&apos;s item subtotal. The
-          seller is paid the full subtotal. Each rate applies only to the part
-          of the subtotal that falls inside its tier, and the fee is charged
-          per order, so a cart from two sellers pays it twice.
+          seller is paid the full subtotal, and Paystack&apos;s charge is
+          absorbed out of this fee. Each rate applies only to the part of the
+          subtotal that falls inside its tier, and the fee is charged per
+          order, so a cart from two sellers pays it twice.
         </p>
       </div>
 
@@ -204,43 +260,84 @@ export default function BuyerProtectionFeeSettings() {
                 <FieldError message={errors.tiers?.root?.message} />
               </fieldset>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="minFee">Minimum fee</Label>
-                  <div className={`${fieldClass} mt-2`}>
-                    <span className="text-gray-500 mr-2">₦</span>
-                    <input
-                      id="minFee"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      step={1}
-                      placeholder="500"
-                      className={inputClass}
-                      {...register("minFee")}
-                    />
+              <div className="max-w-xs">
+                <NairaField
+                  id="maxFee"
+                  label="Fee cap"
+                  placeholder="100000"
+                  error={errors.maxFee?.message}
+                  {...register("maxFee")}
+                />
+              </div>
+
+              <fieldset className="space-y-3 border-t pt-5">
+                <legend className="text-sm font-semibold">Minimum fee</legend>
+                <p className="text-xs text-gray-500 max-w-xl">
+                  On small orders the tiers come to less than Paystack takes.
+                  The fee is never lower than Paystack&apos;s charge on the
+                  subtotal plus the margin below, rounded up. The margin also
+                  has to cover Paystack&apos;s charge on the delivery fee and
+                  the payout transfer to the seller.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <Label
+                      htmlFor="processing-rate"
+                      className="text-xs text-gray-500"
+                    >
+                      Paystack rate
+                    </Label>
+                    <div className={`${fieldClass} mt-1`}>
+                      <input
+                        id="processing-rate"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        placeholder="1.5"
+                        className={inputClass}
+                        {...register("processing.rate")}
+                      />
+                      <span className="text-gray-500 ml-2">%</span>
+                    </div>
+                    <FieldError message={errors.processing?.rate?.message} />
                   </div>
-                  <FieldError message={errors.minFee?.message} />
+                  <NairaField
+                    id="processing-flatFee"
+                    label="Paystack flat fee"
+                    placeholder="100"
+                    error={errors.processing?.flatFee?.message}
+                    {...register("processing.flatFee")}
+                  />
+                  <NairaField
+                    id="processing-maxFee"
+                    label="Paystack charges at most"
+                    placeholder="2000"
+                    error={errors.processing?.maxFee?.message}
+                    {...register("processing.maxFee")}
+                  />
                 </div>
 
-                <div>
-                  <Label htmlFor="maxFee">Fee cap</Label>
-                  <div className={`${fieldClass} mt-2`}>
-                    <span className="text-gray-500 mr-2">₦</span>
-                    <input
-                      id="maxFee"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      step={1}
-                      placeholder="75000"
-                      className={inputClass}
-                      {...register("maxFee")}
-                    />
-                  </div>
-                  <FieldError message={errors.maxFee?.message} />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <NairaField
+                    id="minMargin"
+                    label="Margin on top"
+                    placeholder="625"
+                    error={errors.minMargin?.message}
+                    {...register("minMargin")}
+                  />
+                  <NairaField
+                    id="roundTo"
+                    label="Round up to the next"
+                    placeholder="50"
+                    min={1}
+                    error={errors.roundTo?.message}
+                    {...register("roundTo")}
+                  />
                 </div>
-              </div>
+              </fieldset>
 
               <p className="text-xs text-gray-500">
                 Changes apply to orders created after you save. Orders already
@@ -306,18 +403,31 @@ export default function BuyerProtectionFeeSettings() {
                     <div className="flex justify-between">
                       <dt className="text-gray-500">Buyer Protection fee</dt>
                       <dd className="font-semibold">
-                        {formatNaira(
-                          calculateBuyerProtectionFee(sample, draftPricing),
-                        )}
+                        {formatNaira(sampleFee)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-gray-500">Seller receives</dt>
+                      <dd className="font-semibold">{formatNaira(sample)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500">Paystack takes</dt>
                       <dd className="font-semibold">
-                        {formatNaira(sample > 0 ? sample : 0)}
+                        {formatNaira(sampleProcessing)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500">Left after Paystack</dt>
+                      <dd className="font-semibold">
+                        {formatNaira(sampleFee - sampleProcessing)}
                       </dd>
                     </div>
                   </dl>
+                  <p className="text-xs text-gray-500 mt-2">
+                    Before delivery. Paystack also takes its rate on the
+                    delivery fee, and the payout transfer is charged
+                    separately.
+                  </p>
                 </div>
               </>
             ) : (

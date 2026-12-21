@@ -3,6 +3,7 @@ const dashboardRouteTitles: Record<string, string> = {
   "/users": "Users",
   "/products": "Products",
   "/orders": "Orders",
+  "/disputes": "Disputes",
   "/product-request": "Product Requests",
   "/reports": "Reports",
   "/settings": "Settings",
