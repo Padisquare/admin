@@ -21,7 +21,11 @@ import {
   Globe,
   LayoutDashboard,
   LayoutPanelLeft,
+  Megaphone,
   Package,
+  Rocket,
+  Share2,
+  Scale,
   ShoppingBag,
   Settings,
   Users,
@@ -51,6 +55,26 @@ const items = [
     title: "Orders",
     url: "/orders",
     icon: ShoppingBag,
+  },
+  {
+    title: "Disputes",
+    url: "/disputes",
+    icon: Scale,
+  },
+  {
+    title: "Boosts",
+    url: "/boosts",
+    icon: Rocket,
+  },
+  {
+    title: "Ad funding",
+    url: "/ad-funding",
+    icon: Megaphone,
+  },
+  {
+    title: "Distribution",
+    url: "/distribution",
+    icon: Share2,
   },
   {
     title: "Product Requests",

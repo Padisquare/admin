@@ -1,7 +1,7 @@
 "use client"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { MoreHorizontal, UserCircle, Pencil, Ban, Trash2, ShieldCheck } from "lucide-react"
+import { MoreHorizontal, UserCircle, Pencil, Ban, Trash2, ShieldCheck, Wallet } from "lucide-react"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -121,6 +121,10 @@ export default function UsersActions({ user }: UsersActionsProps) {
                     <DropdownMenuItem onSelect={() => { handleAction("view") }}>
                         <UserCircle className="mr-2 h-4 w-4" />
                         View Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { router.push(`/users/${user.id}`) }}>
+                        <Wallet className="mr-2 h-4 w-4" />
+                        Wallet &amp; Boosts
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => { handleAction("edit") }}>
                         <Pencil className="mr-2 h-4 w-4" />

@@ -10,6 +10,10 @@ const protectedPaths = [
   "/product-requests/:path*",
   "/products/:path*",
   "/orders/:path*",
+  "/ad-funding/:path*",
+  "/boosts/:path*",
+  "/disputes/:path*",
+  "/distribution/:path*",
   "/settings/:path*",
   "/reels/:path*",
   "/users/:path*",
@@ -34,9 +38,9 @@ export function proxy(request: NextRequest) {
     !authenticated &&
     (matchPaths(pathname, protectedPaths) || protectedPaths.includes(pathname))
   ) {
-    return NextResponse.redirect(
-      new URL(`/login?redirect=${pathname}`, request.url),
-    );
+    const login = new URL("/login", request.url);
+    login.searchParams.set("redirect", pathname + request.nextUrl.search);
+    return NextResponse.redirect(login);
   }
 
   if (authenticated && authPaths.includes(pathname)) {

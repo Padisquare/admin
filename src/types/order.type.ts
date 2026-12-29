@@ -7,6 +7,8 @@ export interface ApiResponse<T> {
 export type EscrowStatus =
   | "held"
   | "awaiting_delivery_confirmation"
+  /** Frozen by an open dispute until support resolves it. */
+  | "disputed"
   | "release_pending_otp"
   | "release_failed"
   | "released"
@@ -81,6 +83,8 @@ export type OrderType = {
   buyerProtectionFee: number;
   total?: number;
   platformFeeAmount?: number;
+  /** What Paystack kept from the buyer's payment — absorbed out of platformFeeAmount. */
+  paymentProcessingFee?: number;
   vendorPayoutAmount?: number;
   payoutTransferCode?: string;
   paymentStatus?: PaymentStatus;
