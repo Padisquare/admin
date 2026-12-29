@@ -1,5 +1,6 @@
+import { type ProductCondition } from "@/lib/product-condition";
 import { UserType } from "./user.type";
-export type ItemCondition = "brand_new" | "like_new" | "used"; // API uses underscores
+export type ItemCondition = ProductCondition;
 
 export type ProductRequest = {
   _id: string;

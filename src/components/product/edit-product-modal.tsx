@@ -1,5 +1,6 @@
 "use client";
 
+import { CONDITION_OPTIONS, conditionLabel } from "@/lib/product-condition";
 import React, { useState, useEffect } from "react";
 
 import {
@@ -48,8 +49,9 @@ const EditProductModal = ({ product, open, onClose }: Props) => {
   };
 
   const handleConditionChange = (value: string) => {
-    if (value !== "brand_new" && value !== "used") return;
-    setFormData((prev) => (prev ? { ...prev, condition: value } : prev));
+    const selected = CONDITION_OPTIONS.find((option) => option.value === value);
+    if (!selected) return;
+    setFormData((prev) => (prev ? { ...prev, condition: selected.value } : prev));
   };
 
   const parentCategoryName =
@@ -130,11 +132,20 @@ const EditProductModal = ({ product, open, onClose }: Props) => {
             </div>
 
             <div className="grid gap-2">
-              <Label>Condition</Label>
-              <Input
+              <Label htmlFor="product-condition">Condition</Label>
+              <select
+                id="product-condition"
+                className="rounded-md border p-2 text-sm"
                 value={formData.condition}
                 onChange={(e) => handleConditionChange(e.target.value)}
-              />
+              >
+                {!CONDITION_OPTIONS.some(({ value }) => value === formData.condition) && (
+                  <option disabled value={formData.condition}>{conditionLabel(formData.condition)}</option>
+                )}
+                {CONDITION_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
             </div>
             <CategoryList />
           </div>

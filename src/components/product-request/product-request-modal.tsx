@@ -1,5 +1,6 @@
 "use client"
 
+import { conditionLabel } from "@/lib/product-condition";
 import {
     Dialog,
     DialogContent,
@@ -72,7 +73,7 @@ export default function ViewRequestModal({ request, open, onOpenChange }: Props)
                             variant={condition === "brand_new" ? "default" : "secondary"}
                             className="text-xs capitalize"
                         >
-                            {condition.replace("_", " ")}
+                            {conditionLabel(condition)}
                         </Badge>
                     </div>
                     {packshots?.length > 1 && (

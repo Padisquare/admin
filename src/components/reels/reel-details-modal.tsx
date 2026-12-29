@@ -1,4 +1,5 @@
 "use client";
+import { conditionLabel } from "@/lib/product-condition";
 import {
     Dialog,
     DialogContent,
@@ -49,7 +50,7 @@ export function ReelDetailsModal({ reel, open, onOpenChange }: ReelDetailsModalP
                         <div className="flex items-center gap-1.5">
                             <Tag className="size-4 text-slate-400" />
                             <span className="capitalize">
-                                {reel.condition.replace("_", " ")}
+                                {conditionLabel(reel.condition)}
                             </span>
                         </div>
 
