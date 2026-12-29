@@ -1,3 +1,4 @@
+import { type ProductCondition } from "@/lib/product-condition";
 import { UserType } from "./user.type";
 
 export type ProductsQuery = {
@@ -100,7 +101,7 @@ export type Product = {
   _id: string;
   name: string;
   description: string;
-  condition: "brand_new" | "used";
+  condition: ProductCondition | "used";
   unitPrice: number;
 
   state: string;

@@ -1,7 +1,8 @@
+import { type ProductCondition as ListingCondition } from "@/lib/product-condition";
 import { CategoryType } from "./category.type";
 import { ApiResponse, UserType } from "./user.type";
 
-export type ProductCondition = "brand_new" | "used" | "refurbished";
+export type ProductCondition = ListingCondition | "used";
 
 export interface Reel {
   _id: string;

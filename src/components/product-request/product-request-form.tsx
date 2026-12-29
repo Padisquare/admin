@@ -1,5 +1,6 @@
 "use client"
 
+import { CONDITION_OPTIONS as conditionOptions, PRODUCT_CONDITIONS } from "@/lib/product-condition";
 import { useEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -13,18 +14,12 @@ import { CustomSelect, type CustomSelectOption } from "@/components/common/custo
 import { ProductRequest } from "@/types/product-request.type"
 import { editProductRequest } from "@/services/product-request.service"
 
-const conditionOptions: CustomSelectOption[] = [
-    { value: "brand_new", label: "Brand new" },
-    { value: "like_new", label: "Like new" },
-    { value: "used", label: "Used" },
-]
-
 const productRequestEditSchema = z.object({
     name: z.string().min(1, "Name is required"),
     description: z.string().min(1, "Description is required"),
     state: z.string().min(1, "State is required"),
     lga: z.string().min(1, "LGA is required"),
-    condition: z.enum(["brand_new", "like_new", "used"]),
+    condition: z.enum(PRODUCT_CONDITIONS),
     packshotsText: z.string(),
 })
 

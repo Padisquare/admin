@@ -1,5 +1,6 @@
 "use client";
 
+import { conditionLabel } from "@/lib/product-condition";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { fetchReelById } from "@/services/reels.service";
@@ -67,7 +68,7 @@ export default function ReelDetailClient({ reelId }: { reelId: string }) {
             </span>
             <span>
               <span className="font-medium text-foreground">Condition: </span>
-              {reel.condition.replace(/_/g, " ")}
+              {conditionLabel(reel.condition)}
             </span>
             <span>
               <span className="font-medium text-foreground">Location: </span>

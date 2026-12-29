@@ -1,5 +1,6 @@
 "use client";
 
+import { CONDITION_OPTIONS } from "@/lib/product-condition";
 import { Filters, useProductFilters } from "@/context/ProductFilterContext";
 import { Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -51,10 +52,9 @@ const ProductFilters = () => {
           onChange={(e) => handleChange("condition", e.target.value)}
         >
           <option value="">Condition</option>
-          <option value="brand_new">Brand New</option>
-          <option value="used">Used</option>
-          <option value="fairly_used">Fairly Used</option>
-          <option value="local_used">Local Used</option>
+          {CONDITION_OPTIONS.map(({ value, label }) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
         </select>
 
         {/* State */}
